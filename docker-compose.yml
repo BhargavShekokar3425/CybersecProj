@@ -1,0 +1,57 @@
+services:
+  # ============================================
+  # SERVER: Runs Telnet (port 23) and SSH (port 22)
+  # ============================================
+  server:
+    build: ./server
+    container_name: server
+    hostname: server
+    networks:
+      hijack_net:
+        ipv4_address: 10.0.0.2
+    cap_add:
+      - NET_ADMIN
+    restart: unless-stopped
+
+  # ============================================
+  # CLIENT: Runs Telnet/SSH client scripts
+  # ============================================
+  client:
+    build: ./client
+    container_name: client
+    hostname: client
+    networks:
+      hijack_net:
+        ipv4_address: 10.0.0.3
+    depends_on:
+      - server
+    restart: unless-stopped
+
+  # ============================================
+  # ATTACKER: Sniffs traffic and injects packets
+  # ============================================
+  attacker:
+    build: ./attacker
+    container_name: attacker
+    hostname: attacker
+    networks:
+      hijack_net:
+        ipv4_address: 10.0.0.4
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    privileged: true
+    depends_on:
+      - server
+    restart: unless-stopped
+
+# ============================================
+# Shared network for all containers
+# ============================================
+networks:
+  hijack_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.0.0.0/24
+          gateway: 10.0.0.1
